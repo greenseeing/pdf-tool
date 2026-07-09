@@ -4,13 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.1] - 2026-07-09
 
 ### Added
 - Woodpecker CI: lint and the unit suite run on every push and pull request, and
   a `v*` tag publishes a Codeberg release object whose notes are this file's
   section for that version.
 - `scripts/changelog-notes.sh` prints one version's CHANGELOG section.
+- README documents how to uninstall.
 
 ### Fixed
 - `install.sh` resolves the version to install from `/releases/latest`, falling
@@ -76,4 +77,5 @@ All notable changes to this project are documented here. The format follows
 - Tag-based release flow (push a version tag) and a `make release VERSION=X.Y.Z`
   helper.
 
+[0.2.1]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.1
 [0.2.0]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.0
