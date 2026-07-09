@@ -4,19 +4,19 @@ This guide is for whoever picks up the codebase next — either to continue buil
 
 ## Current state
 
-End-to-end runnable. `pdf-tool` launches the wizard, the menu shows all 11 Operations (disabled with install hints where their Backend is missing), and the full happy path works for every Operation backed by a locally-available Backend. **96 tests pass.**
+End-to-end runnable. `pdf-tool` launches the wizard, the menu shows all 15 Operations (disabled with install hints where their Backend is missing), and the full happy path works for every Operation backed by a locally-available Backend. **258 tests pass** (2 skip without `gs` / `libreoffice`).
 
 What is done:
 
 | Layer | Modules |
 |---|---|
-| Pure-core | `range_parser`, `output_namer`, `page_selection`, `probe`, `error_translator` |
+| Pure-core | `range_parser`, `output_namer`, `page_selection`, `probe`, `error_translator`, `humanize` |
 | Backends | `pikepdf_backend` (encrypt, decrypt, inspect, rotate, split×4, merge, set/strip metadata, watermark, try_repair), `subprocess_backend` (base class), `ghostscript_backend` (compress), `libreoffice_backend` (convert), `poppler_backend` (pdf→img, pdf→text), `img2pdf_backend` (img→pdf), `ocrmypdf_backend` (add_text_layer) |
-| Operations | `encrypt`, `decrypt`, `inspect`, `rotate`, `split`, `merge`, `metadata`, `watermark`, `repair`, `compress`, `convert`, `ocr` |
-| Widgets | `file_input`, `page_selection`, `batch` |
-| UI | `wizard` (menu + dispatch with degraded-Backend gating), `cli` (typer, `--version` / `--debug`) |
+| Operations | `encrypt`, `decrypt`, `inspect`, `rotate`, `split`, `merge`, `metadata`, `watermark`, `repair`, `compress`, `convert`, `ocr`, `remove`, `reorder`, `page_numbers` |
+| Widgets | `file_input`, `page_selection`, `batch`, `output_path`, `progress`, `reorder`, `summary`, `unlock`, `wizard_menu` |
+| UI | `wizard` (menu + dispatch with degraded-Backend gating), `cli` (typer, `--version` / `--debug`, `update` / `completion` subcommands) |
 
-Batch mode is wired for **Encrypt** and **Compress** (the two Operations where it's most useful per PRD user story 16); extending to other Operations follows the same `prompt_one_or_many` → `collect_input_files` → `run_per_file` pattern in `widgets/batch.py`.
+Batch mode is wired for **Encrypt**, **Compress**, **Rotate**, **Decrypt**, **Watermark**, **OCR**, **Convert**, and **Metadata**; extending to another Operation follows the same `prompt_one_or_many` → `collect_input_files` → `run_per_file` pattern in `widgets/batch.py`.
 
 ## Known gaps / deferred work
 
@@ -222,18 +222,65 @@ If any of these invariants is violated, something deeper is wrong than the test 
 - Do **not** import `pikepdf` outside `pdf_tool/backends/pikepdf_backend.py`. All pikepdf calls funnel through that class. (Tests are the only exception — they may open the resulting PDFs directly to assert on properties.)
 - Do **not** call `subprocess.run` outside `pdf_tool/backends/`. All shell-outs funnel through a `SubprocessBackend` subclass.
 - Do **not** write persistent state to disk. No `~/.pdf-tool/`, no logs, no recent-files cache. Deliberate non-goal (PRD Out of Scope, user story 59).
-- Do **not** add subcommands to the CLI. The contract is "launch, prompt, exit". `--debug` / `--version` / `--help` are the only flags. (PRD Out of Scope.)
+- Do **not** grow the CLI's interactive surface. The contract is "launch, prompt, exit": the wizard is the interface, and `--debug` / `--version` / `--help` are the only flags. The two subcommands that exist — `update` and `completion` — are non-interactive housekeeping and earned their place; a new one needs the same justification, not a menu entry that could have lived in the wizard.
 - Do **not** branch on `os.name == "nt"`. Windows is explicitly out of scope.
 - Do **not** write tests that patch private functions, reach into internals, or assert on `print` output. Test the contract through the public interface.
-- Do **not** confirm `--version` is `0.0.1` literally in a test — `pdf_tool.__version__` is the single source.
+- Do **not** assert a literal version string in a test — `pdf_tool.__version__` is the single source, and `tests/test_version.py` checks it against the installed package metadata.
 
 ## Sanity checks before committing
 
 ```bash
-uv run pytest                           # 96 tests, all pass
-uv run pdf-tool --version               # 0.0.1
-uv run pdf-tool --help                  # renders cleanly, only 3 options
+uv run pytest                           # 258 pass, 2 skip without gs/libreoffice
+uv run ruff check pdf_tool tests        # clean
+uv run pdf-tool --version               # pdf-tool 0.2.0 — matches the newest tag
+uv run pdf-tool --help                  # renders cleanly: 2 flags + 2 subcommands
 uv run python -c "from pdf_tool import wizard; print('imports OK')"
+```
+
+## Cutting a release
+
+There is no binary to build: `pdf-tool` installs from source at a git tag. A release is a tag plus a Codeberg release object, and the tag pipeline creates the latter.
+
+### One-time CI setup
+
+Do this **before** pushing the next tag. A tag pipeline that runs without the secret dies at the publish step and leaves a tag with no release behind it.
+
+1. Enable the repo's **Releases** unit — it is currently off, and the releases API answers `404` while it is. Repo Settings → Advanced, or:
+   ```bash
+   curl -X PATCH -H "Authorization: token $CODEBERG_TOKEN" \
+        -H "Content-Type: application/json" \
+        https://codeberg.org/api/v1/repos/greenseer/pdf-tool \
+        -d '{"has_releases": true}'
+   ```
+2. Enable the repo in Woodpecker: <https://ci.codeberg.org/repos/add>.
+3. Generate a Codeberg token (Settings → Applications → Manage Access Tokens) with **`write:repository`** scope, and add it as the Woodpecker repo secret **`codeberg_token`** (Repository → Settings → Secrets). Repo secrets reach `tag` pipelines with no extra configuration.
+4. Backfill a release object for the existing `v0.2.0` tag so its CHANGELOG link resolves. Do it **before** cutting a new tag: `/releases/latest` sorts by the release's `created_at`, not by version, so a release backfilled after a newer one would outrank it.
+
+### Steps
+
+1. Move this version's notes from `## [Unreleased]` into a `## [x.y.z] - YYYY-MM-DD` heading in `CHANGELOG.md`, and add the matching link definition at the bottom. The release body is cut from exactly that section — preview it with `./scripts/changelog-notes.sh x.y.z`.
+2. Verify green: `uv run pytest && uv run ruff check pdf_tool tests`.
+3. `make release VERSION=x.y.z`. It refuses a dirty tree, a pre-release version, or a version with no CHANGELOG section; then it bumps `pdf_tool/__init__.py`, commits, tags, and pushes both.
+
+The tag must point at a commit that carries `.woodpecker/` — Woodpecker reads the config from the tagged commit, not from `main`. `release.sh` commits on top of `main`, so this holds.
+
+### How a version reaches users
+
+`install.sh` (and `pdf-tool update`, which re-runs it) resolve the ref to install by asking, in order:
+
+1. `GET /releases/latest` → `tag_name`. Forgejo defines this as the newest **non-draft, non-prerelease** release, which is the only reason an `rc` tag cannot be served as latest.
+2. `GET /tags` → the first `name`. Ordered by **commit date descending**, not by version — correct only because every release tags a fresh `HEAD`.
+3. Neither → `main` HEAD.
+
+So a Woodpecker outage degrades to step 2 rather than breaking installs. Both refs pass a `vX.Y.Z`-only allowlist before they are interpolated into an install command.
+
+### If the publish step fails
+
+Delete the remote tag and any partial release, fix the cause, and re-tag:
+
+```bash
+git push origin :refs/tags/vx.y.z
+git tag -d vx.y.z
 ```
 
 ## End-to-end smoke test
