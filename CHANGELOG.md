@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
   `v0.3.0-rc1` tag would have been served to every user as the latest version.
   The ref allowlist now accepts `vX.Y.Z` alone, and `scripts/release.sh` refuses
   to cut a pre-release tag or a version with no CHANGELOG section.
+- A brace-wrapped ellipsis inside a `.woodpecker/` comment aborted the whole
+  pipeline before any workflow started — Woodpecker resolves those over the raw
+  file, comments included. Nothing ran and nothing reported a failure.
 
 ## [0.2.0] - 2026-06-16
 

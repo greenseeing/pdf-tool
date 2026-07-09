@@ -23,8 +23,10 @@ steps:
   - name: notes
     image: alpine:3.20
     commands:
-      # Unbraced on purpose: ${...} would be eaten by Woodpecker's own
-      # config-time substitution before the shell ever sees it.
+      # Unbraced on purpose. Woodpecker resolves the braced form itself, over
+      # the raw file, before the shell ever sees it — and before YAML parsing,
+      # so it does that inside comments too. A brace-wrapped ellipsis written
+      # here would fail the whole pipeline with "unable to parse variable name".
       - sh scripts/changelog-notes.sh "$CI_COMMIT_TAG" > release-notes.md
 
   - name: publish
@@ -33,5 +35,5 @@ steps:
       base_url: https://codeberg.org
       api_key:
         from_secret: codeberg_token
-      # `title` defaults to $CI_COMMIT_TAG; `files` is optional and omitted.
+      # `title` defaults to the tag; `files` is optional and omitted.
       note: release-notes.md
