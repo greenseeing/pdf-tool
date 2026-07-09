@@ -3,6 +3,7 @@
 
 REPO="git+https://codeberg.org/greenseer/pdf-tool.git"
 OWNER_REPO="greenseer/pdf-tool"
+API="https://codeberg.org/api/v1/repos/$OWNER_REPO"
 
 DRY_RUN=0
 [ "$1" = "--dry-run" ] && DRY_RUN=1
@@ -115,30 +116,71 @@ if [ -n "$MISSING" ]; then
 fi
 
 # --- resolve which version to install --------------------------------------
-# Newest tag from the Codeberg tags API (array, newest first), or empty
-# (→ main HEAD) when no tag exists yet or the API is unreachable. Pure-builtin
-# JSON scrape so the script needs nothing on PATH but a shell and curl.
+# The ref to install, or empty (→ main HEAD) when nothing usable is published
+# or the API is unreachable. Pure-builtin JSON scrape so the script needs
+# nothing on PATH but a shell and curl.
+
+# First string value of key $2 in the JSON $1. Fails when the key is absent.
+_scrape() {
+    key="\"$2\""         # quoted separately: a bare $2 would match as a glob
+    case "$1" in
+        *"$key"*) ;;
+        *) return 1 ;;
+    esac
+    v="${1#*"$key"}"     # drop up to the first occurrence of the key
+    v="${v#*:}"          # drop up to the colon
+    v="${v#*\"}"         # drop up to the opening quote of the value
+    v="${v%%\"*}"        # keep up to the closing quote
+    printf '%s' "$v"
+}
+
+# Strict allowlist before the ref is ever interpolated into an install command
+# that plan() hands to `eval`: v?X.Y.Z, exactly three segments of digits. This
+# rejects every shell metacharacter, and it rejects a pre-release suffix — the
+# tags API has no notion of "prerelease", so an -rc tag is merely the newest tag
+# and would otherwise be served to every user as the latest version. Anything
+# else falls back to the no-ref main path rather than being re-parsed as shell.
+#
+# scripts/release.sh applies the same rule to the version it cuts; the two are
+# pinned together by tests/install/test_install_sh.py.
+_valid_ref() {
+    bare="${1#v}"
+    [ "${#bare}" -le 32 ] || return 1
+    case "$bare" in
+        *[!0-9.]*) return 1 ;;   # digits and dots alone
+        .* | *.)   return 1 ;;   # no leading or trailing dot
+        *..*)      return 1 ;;   # no empty segment
+        *.*.*.*)   return 1 ;;   # no fourth segment
+        *.*.*)     return 0 ;;   # exactly three
+        *)         return 1 ;;
+    esac
+}
+
 resolve_ref() {
     command -v curl >/dev/null 2>&1 || return 0
-    body="$(curl -fsSL "https://codeberg.org/api/v1/repos/$OWNER_REPO/tags" 2>/dev/null)" || return 0
-    case "$body" in
-        *'"name"'*) ;;
-        *) return 0 ;;
-    esac
-    ref="${body#*\"name\"}"       # drop up to the first (newest) name key
-    ref="${ref#*:}"              # drop up to the colon
-    ref="${ref#*\"}"            # drop up to the opening quote of the value
-    ref="${ref%%\"*}"          # keep up to the closing quote
 
-    # Strict allowlist before the ref is ever interpolated into an install
-    # command: a tag is only safe if it is v?X.Y.Z-style with no shell
-    # metacharacters. A malformed or hostile tag (repo/account compromise, or
-    # a broken release) falls back to the no-ref main path rather than being
-    # re-parsed as shell.
-    case "$ref" in
-        "" | *[!0-9A-Za-z._-]*) return 0 ;;
-    esac
-    printf '%s\n' "$ref"
+    # Forgejo defines /releases/latest as the most recent non-prerelease,
+    # non-draft release, so it cannot hand back a draft or an rc. `tag_name`
+    # precedes the free-text `body` in the payload, so the first match is the
+    # real key and release notes cannot forge an earlier one.
+    if body="$(curl -fsSL "$API/releases/latest" 2>/dev/null)"; then
+        if ref="$(_scrape "$body" tag_name)" && _valid_ref "$ref"; then
+            printf '%s\n' "$ref"
+            return 0
+        fi
+    fi
+
+    # No release object published yet: fall back to the tags array. Forgejo
+    # returns it newest-commit-first, not highest-version-first — and that
+    # ordering is observed, not a documented API guarantee. Correct only while
+    # every release tags a fresh HEAD, which is why this is the fallback.
+    if body="$(curl -fsSL "$API/tags" 2>/dev/null)"; then
+        if ref="$(_scrape "$body" name)" && _valid_ref "$ref"; then
+            printf '%s\n' "$ref"
+            return 0
+        fi
+    fi
+    return 0
 }
 
 REF="$(resolve_ref)"

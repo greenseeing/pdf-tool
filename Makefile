@@ -8,7 +8,7 @@ test:
 	uv run pytest
 
 lint:
-	ruff check pdf_tool tests
+	uv run ruff check pdf_tool tests
 
 release:
 	@test -n "$(VERSION)" || { echo "usage: make release VERSION=X.Y.Z"; exit 1; }

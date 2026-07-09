@@ -14,10 +14,10 @@ The installer figures out the rest: it detects your OS and package manager
 (Homebrew, apt, dnf, pacman), installs the core system dependencies
 (`ghostscript`, `poppler`, `img2pdf`) only if they're missing, then installs
 `pdf-tool` itself with `uv` (preferring `pipx` if present, bootstrapping `uv`
-if neither is). It installs the newest tagged release (falling back to the
-`main` branch before the first tag is cut), and does nothing if you're
-already up to date. It never runs as root: anything that needs `sudo` is
-printed for you to run yourself rather than executed silently.
+if neither is). It installs the newest published release (falling back to the
+newest tag, then to the `main` branch), never a pre-release, and does nothing
+if you're already up to date. It never runs as root: anything that needs `sudo`
+is printed for you to run yourself rather than executed silently.
 
 Preview exactly what it would do without changing anything:
 

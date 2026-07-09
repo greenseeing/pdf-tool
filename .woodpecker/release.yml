@@ -1,0 +1,37 @@
+# On a v* tag: publish a Codeberg release object for that tag.
+#
+# There is no artifact to build — pdf-tool installs from source at the tag — so
+# the release carries no files. It exists to give install.sh an authoritative
+# "latest" (Forgejo's /releases/latest excludes drafts and prereleases, which a
+# bare tag list cannot) and to give the CHANGELOG links somewhere to resolve.
+#
+# install.sh falls back to the tags API when no release object exists, so a
+# failure here degrades to the old behaviour rather than breaking installs.
+#
+# One-time setup, before the first tag (see docs/OPERATOR.md):
+#   - enable the repo at https://ci.codeberg.org
+#   - enable the repo's Releases unit, or the API answers 404
+#   - add a repo secret `codeberg_token` = a Codeberg token with
+#     `write:repository` scope
+#
+# Woodpecker reads this config from the tagged commit, not from main.
+when:
+  - event: tag
+    ref: refs/tags/v*
+
+steps:
+  - name: notes
+    image: alpine:3.20
+    commands:
+      # Unbraced on purpose: ${...} would be eaten by Woodpecker's own
+      # config-time substitution before the shell ever sees it.
+      - sh scripts/changelog-notes.sh "$CI_COMMIT_TAG" > release-notes.md
+
+  - name: publish
+    image: quay.io/thegeeklab/wp-gitea-release:1.0.23
+    settings:
+      base_url: https://codeberg.org
+      api_key:
+        from_secret: codeberg_token
+      # `title` defaults to $CI_COMMIT_TAG; `files` is optional and omitted.
+      note: release-notes.md

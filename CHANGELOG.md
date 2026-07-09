@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Woodpecker CI: lint and the unit suite run on every push and pull request, and
+  a `v*` tag publishes a Codeberg release object whose notes are this file's
+  section for that version.
+- `scripts/changelog-notes.sh` prints one version's CHANGELOG section.
+
+### Fixed
+- `install.sh` resolves the version to install from `/releases/latest`, falling
+  back to the tags API when no release object exists. The tags array is ordered
+  by commit date rather than by version and has no notion of a pre-release, so a
+  `v0.3.0-rc1` tag would have been served to every user as the latest version.
+  The ref allowlist now accepts `vX.Y.Z` alone, and `scripts/release.sh` refuses
+  to cut a pre-release tag or a version with no CHANGELOG section.
+
 ## [0.2.0] - 2026-06-16
 
 ### Added
@@ -61,4 +77,3 @@ All notable changes to this project are documented here. The format follows
   helper.
 
 [0.2.0]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.0
-[0.1.0]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.1.0
