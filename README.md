@@ -39,6 +39,39 @@ sudo apt-get install -y ghostscript poppler-utils img2pdf && uv tool install git
 `pipx install git+…` works anywhere `uv tool install` does.
 </details>
 
+## Uninstall
+
+`pdf-tool` writes no config, cache, or data files, so removing the package is the
+whole job:
+
+```bash
+uv tool uninstall pdf-tool    # or: pipx uninstall pdf-tool
+```
+
+Not sure which one installed it?
+
+```bash
+uv tool list      # look for pdf-tool
+pipx list
+```
+
+The system dependencies are shared with other software, so the installer never
+removes them. Drop whichever you no longer want:
+
+```bash
+# macOS
+brew uninstall ghostscript poppler img2pdf
+
+# Debian/Ubuntu
+sudo apt-get remove ghostscript poppler-utils img2pdf
+```
+
+Two leftovers, if they apply to you. `pdf-tool completion …` only *prints* a
+script, so if you wired it into your shell you added that line yourself — remove
+it from your `~/.bashrc`, `~/.zshrc`, or fish config. And if the installer
+bootstrapped `uv` because you had neither `uv` nor `pipx`, `uv` is still at
+`~/.local/bin/uv`.
+
 ## Usage
 
 ```bash
