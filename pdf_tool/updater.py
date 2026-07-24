@@ -11,8 +11,8 @@ _console = Console()
 
 # The installer is fetched from the default branch and piped straight into a
 # shell — the same curl-pipe path as the install one-liner. It re-resolves the
-# newest tag via the Codeberg tags API on every run.
-INSTALLER_URL = "https://codeberg.org/greenseer/pdf-tool/raw/branch/main/install.sh"
+# newest tag via the GitHub API on every run.
+INSTALLER_URL = "https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh"
 
 
 def _http_get(url: str) -> bytes | None:
@@ -37,7 +37,7 @@ def run(fetch: Callable[[str], bytes | None] = _http_get) -> int:
     script = fetch(INSTALLER_URL)
     if script is None:
         _console.print(
-            "[red]Could not download the installer from Codeberg.[/red]"
+            "[red]Could not download the installer from GitHub.[/red]"
         )
         return 1
 

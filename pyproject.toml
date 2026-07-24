@@ -12,8 +12,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://codeberg.org/greenseer/pdf-tool"
-Repository = "https://codeberg.org/greenseer/pdf-tool"
+Homepage = "https://github.com/greenseeing/pdf-tool"
+Repository = "https://github.com/greenseeing/pdf-tool"
 
 [project.scripts]
 pdf-tool = "pdf_tool.cli:app"

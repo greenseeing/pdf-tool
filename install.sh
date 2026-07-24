@@ -1,9 +1,9 @@
 #!/bin/sh
 # pdf-tool installer.
 
-REPO="git+https://codeberg.org/greenseer/pdf-tool.git"
-OWNER_REPO="greenseer/pdf-tool"
-API="https://codeberg.org/api/v1/repos/$OWNER_REPO"
+REPO="git+https://github.com/greenseeing/pdf-tool.git"
+OWNER_REPO="greenseeing/pdf-tool"
+API="https://api.github.com/repos/$OWNER_REPO"
 
 DRY_RUN=0
 [ "$1" = "--dry-run" ] && DRY_RUN=1
@@ -159,7 +159,7 @@ _valid_ref() {
 resolve_ref() {
     command -v curl >/dev/null 2>&1 || return 0
 
-    # Forgejo defines /releases/latest as the most recent non-prerelease,
+    # GitHub defines /releases/latest as the most recent non-prerelease,
     # non-draft release, so it cannot hand back a draft or an rc. `tag_name`
     # precedes the free-text `body` in the payload, so the first match is the
     # real key and release notes cannot forge an earlier one.
@@ -170,8 +170,8 @@ resolve_ref() {
         fi
     fi
 
-    # No release object published yet: fall back to the tags array. Forgejo
-    # returns it newest-commit-first, not highest-version-first — and that
+    # No release object published yet: fall back to the tags array. GitHub
+    # returns it newest-first in practice — and that
     # ordering is observed, not a documented API guarantee. Correct only while
     # every release tags a fresh HEAD, which is why this is the fallback.
     if body="$(curl -fsSL "$API/tags" 2>/dev/null)"; then

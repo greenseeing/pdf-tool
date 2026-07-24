@@ -1,0 +1,24 @@
+# Correctness gate: lint and the unit suite on every push and pull request.
+#
+# Deliberately never runs on tags. Releasing must not depend on this passing,
+# and .github/workflows/release.yml owns the tag event.
+#
+# The binary-dependent tests carry skipif guards, so no ghostscript/poppler/
+# ocrmypdf/libreoffice layer is installed here.
+name: test
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --no-cache-dir uv
+      - run: uv sync --dev
+      - run: uv run ruff check pdf_tool tests
+      - run: uv run pytest

@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-07-24
+
+No functional changes to pdf-tool itself — this release moves where it lives.
+
+### Changed
+
+- pdf-tool is now hosted at [github.com/greenseeing/pdf-tool](https://github.com/greenseeing/pdf-tool);
+  Codeberg's July 2026 Terms of Use disallow projects mostly written with
+  generative-AI tools, so the repo, releases, and CI moved. The test and
+  release pipelines are now GitHub Actions workflows; releases stay tag-only,
+  with notes cut from this file by `scripts/changelog-notes.sh` as before.
+- `install.sh` and `pdf-tool update` resolve the version to install from the
+  GitHub API (same release-then-tags-then-main ladder, same `vX.Y.Z` allowlist).
+  Existing installs upgrade normally while the Codeberg repo still answers: its
+  final commit carries this installer, which already points at GitHub. An
+  install that misses that window just re-runs the one-liner from the README.
+
 ## [0.2.1] - 2026-07-09
 
 ### Added
@@ -80,5 +97,6 @@ All notable changes to this project are documented here. The format follows
 - Tag-based release flow (push a version tag) and a `make release VERSION=X.Y.Z`
   helper.
 
-[0.2.1]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.1
-[0.2.0]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.0
+[0.2.2]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.2
+[0.2.1]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.1
+[0.2.0]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.0

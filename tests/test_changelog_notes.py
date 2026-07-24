@@ -26,7 +26,7 @@ Preamble prose that must never appear in release notes.
 ### Added
 - The first thing.
 
-[0.2.0]: https://codeberg.org/greenseer/pdf-tool/releases/tag/v0.2.0
+[0.2.0]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.0
 """
 
 

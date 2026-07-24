@@ -239,22 +239,9 @@ uv run python -c "from pdf_tool import wizard; print('imports OK')"
 
 ## Cutting a release
 
-There is no binary to build: `pdf-tool` installs from source at a git tag. A release is a tag plus a Codeberg release object, and the tag pipeline creates the latter.
+There is no binary to build: `pdf-tool` installs from source at a git tag. A release is a tag plus a GitHub release object, and the tag workflow creates the latter.
 
-### One-time CI setup
-
-Do this **before** pushing the next tag. A tag pipeline that runs without the secret dies at the publish step and leaves a tag with no release behind it.
-
-1. Enable the repo's **Releases** unit — it is currently off, and the releases API answers `404` while it is. Repo Settings → Advanced, or:
-   ```bash
-   curl -X PATCH -H "Authorization: token $CODEBERG_TOKEN" \
-        -H "Content-Type: application/json" \
-        https://codeberg.org/api/v1/repos/greenseer/pdf-tool \
-        -d '{"has_releases": true}'
-   ```
-2. Enable the repo in Woodpecker: <https://ci.codeberg.org/repos/add>.
-3. Generate a Codeberg token (Settings → Applications → Manage Access Tokens) with **`write:repository`** scope, and add it as the Woodpecker repo secret **`codeberg_token`** (Repository → Settings → Secrets). Repo secrets reach `tag` pipelines with no extra configuration.
-4. Backfill a release object for the existing `v0.2.0` tag so its CHANGELOG link resolves. Do it **before** cutting a new tag: `/releases/latest` sorts by the release's `created_at`, not by version, so a release backfilled after a newer one would outrank it.
+There is no one-time CI setup: the workflow authenticates with its own run token, granted `contents: write` inside the workflow file itself. Old tags without a release object still render at their `/releases/tag/<tag>` URL, so historical CHANGELOG links resolve without backfilling.
 
 ### Steps
 
@@ -262,17 +249,17 @@ Do this **before** pushing the next tag. A tag pipeline that runs without the se
 2. Verify green: `uv run pytest && uv run ruff check pdf_tool tests`.
 3. `make release VERSION=x.y.z`. It refuses a dirty tree, a pre-release version, or a version with no CHANGELOG section; then it bumps `pdf_tool/__init__.py`, commits, tags, and pushes both.
 
-The tag must point at a commit that carries `.woodpecker/` — Woodpecker reads the config from the tagged commit, not from `main`. `release.sh` commits on top of `main`, so this holds.
+The tag must point at a commit that carries `.github/workflows/` — Actions reads the workflow from the tagged commit, not from `main`. `release.sh` commits on top of `main`, so this holds.
 
 ### How a version reaches users
 
 `install.sh` (and `pdf-tool update`, which re-runs it) resolve the ref to install by asking, in order:
 
-1. `GET /releases/latest` → `tag_name`. Forgejo defines this as the newest **non-draft, non-prerelease** release, which is the only reason an `rc` tag cannot be served as latest.
-2. `GET /tags` → the first `name`. Ordered by **commit date descending**, not by version — correct only because every release tags a fresh `HEAD`.
+1. `GET /releases/latest` → `tag_name`. GitHub defines this as the newest **non-draft, non-prerelease** release, which is the only reason an `rc` tag cannot be served as latest.
+2. `GET /tags` → the first `name`. Observed newest-first, not documented — correct only because every release tags a fresh `HEAD`.
 3. Neither → `main` HEAD.
 
-So a Woodpecker outage degrades to step 2 rather than breaking installs. Both refs pass a `vX.Y.Z`-only allowlist before they are interpolated into an install command.
+So an Actions outage degrades to step 2 rather than breaking installs. Both refs pass a `vX.Y.Z`-only allowlist before they are interpolated into an install command.
 
 ### If the publish step fails
 

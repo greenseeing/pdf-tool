@@ -10,7 +10,7 @@ def test_run_aborts_when_download_fails():
     assert updater.run(fetch=lambda url: None) == 1
 
 
-def test_run_fetches_installer_from_codeberg():
+def test_run_fetches_installer_from_github():
     seen = {}
 
     def fetch(url: str) -> bytes:
@@ -19,8 +19,8 @@ def test_run_fetches_installer_from_codeberg():
 
     updater.run(fetch=fetch)
     assert seen["url"] == updater.INSTALLER_URL
-    assert "codeberg.org/greenseer/pdf-tool" in seen["url"]
-    assert seen["url"].endswith("/raw/branch/main/install.sh")
+    assert "raw.githubusercontent.com/greenseeing/pdf-tool" in seen["url"]
+    assert seen["url"].endswith("/main/install.sh")
 
 
 def test_run_executes_fetched_script(monkeypatch):

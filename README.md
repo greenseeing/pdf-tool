@@ -7,7 +7,7 @@ Interactive wizard CLI for everyday PDF manipulation — encrypt, decrypt, split
 ## Install
 
 ```bash
-curl -fsSL https://codeberg.org/greenseer/pdf-tool/raw/branch/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh | sh
 ```
 
 The installer figures out the rest: it detects your OS and package manager
@@ -22,7 +22,7 @@ is printed for you to run yourself rather than executed silently.
 Preview exactly what it would do without changing anything:
 
 ```bash
-curl -fsSL https://codeberg.org/greenseer/pdf-tool/raw/branch/main/install.sh | sh -s -- --dry-run
+curl -fsSL https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh | sh -s -- --dry-run
 ```
 
 <details>
@@ -30,10 +30,10 @@ curl -fsSL https://codeberg.org/greenseer/pdf-tool/raw/branch/main/install.sh | 
 
 ```bash
 # macOS
-brew install ghostscript poppler img2pdf && uv tool install git+https://codeberg.org/greenseer/pdf-tool.git
+brew install ghostscript poppler img2pdf && uv tool install git+https://github.com/greenseeing/pdf-tool.git
 
 # Debian/Ubuntu
-sudo apt-get install -y ghostscript poppler-utils img2pdf && uv tool install git+https://codeberg.org/greenseer/pdf-tool.git
+sudo apt-get install -y ghostscript poppler-utils img2pdf && uv tool install git+https://github.com/greenseeing/pdf-tool.git
 ```
 
 `pipx install git+…` works anywhere `uv tool install` does.

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ALL_DEPS = ("gs", "pdftoppm", "img2pdf")
-REPO = "git+https://codeberg.org/greenseer/pdf-tool.git"
+REPO = "git+https://github.com/greenseeing/pdf-tool.git"
 RELEASE_SH = Path(__file__).resolve().parents[2] / "scripts" / "release.sh"
 
 
@@ -16,7 +16,7 @@ def test_installs_tool_with_uv_when_deps_present(run_install):
     runs = result.of_kind("RUN")
     assert any(
         "uv tool install" in cmd
-        and "git+https://codeberg.org/greenseer/pdf-tool.git" in cmd
+        and "git+https://github.com/greenseeing/pdf-tool.git" in cmd
         for cmd in runs
     ), result.stdout
 
@@ -200,8 +200,8 @@ def _install_target(result) -> str | None:
 
 
 def test_release_object_is_preferred_over_the_tags_api(run_install):
-    # /releases/latest is Forgejo's "most recent non-prerelease, non-draft
-    # release" — it is the authority, and it wins over the commit-date-ordered
+    # /releases/latest is GitHub's "most recent non-prerelease, non-draft
+    # release" — it is the authority, and it wins over the observed-order
     # /tags array.
     result = run_install(
         os_name="Darwin",
@@ -219,7 +219,7 @@ def test_release_object_is_preferred_over_the_tags_api(run_install):
 
 
 def test_falls_back_to_tags_api_when_no_release_object_exists(run_install):
-    # The repo's real state today: tags exist, the Releases unit is off, so
+    # A repo with tags but no release object published yet:
     # /releases/latest 404s. Installs must keep working.
     result = run_install(
         os_name="Darwin",
@@ -232,7 +232,7 @@ def test_falls_back_to_tags_api_when_no_release_object_exists(run_install):
 
 
 def test_first_element_of_the_tags_array_wins(run_install):
-    # Forgejo orders /tags by commit date descending, newest first. Pin that:
+    # The /tags array is observed newest-first (undocumented). Pin that:
     # the first element wins even though v0.10.0 sorts higher lexically and
     # v0.9.0 does not.
     result = run_install(
@@ -250,7 +250,7 @@ def test_first_element_of_the_tags_array_wins(run_install):
 
 
 def test_release_notes_cannot_forge_an_earlier_tag_name(run_install):
-    # `tag_name` precedes the free-text `body` in Forgejo's payload, so a
+    # `tag_name` precedes the free-text `body` in GitHub's payload, so a
     # first-match scrape must take the real key, not one quoted in the notes.
     forged = (
         '{"id":1,"tag_name":"v0.3.0","target_commitish":"",'

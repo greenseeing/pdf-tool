@@ -1,6 +1,6 @@
 #!/bin/sh
 # Print one version's CHANGELOG section, for use as release notes. The tag
-# pipeline feeds the output to the Codeberg release; a human can run it to
+# workflow feeds the output to the GitHub release; a human can run it to
 # preview what a release will say.
 #
 # Usage: scripts/changelog-notes.sh v0.2.0 [CHANGELOG.md]
