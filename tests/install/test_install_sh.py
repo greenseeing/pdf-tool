@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -112,6 +113,107 @@ def test_real_run_executes_the_install(run_install):
     assert "uv tool install" in result.stdout, result.stdout
     # Real-run output is human-facing, not the machine plan format.
     assert "RUN " not in result.stdout, result.stdout
+
+
+def test_failed_install_reports_exit_code(run_install):
+    # The only step is the tool install, served by a stub uv that fails. The
+    # failure must surface the child's exit code, not just the command.
+    result = run_install(
+        os_name="Darwin",
+        present=("uv", *ALL_DEPS),
+        stub_bodies={"uv": "exit 7"},
+        dry_run=False,
+    )
+    assert result.returncode == 1, result.stdout
+    assert "command failed (exit 7): uv tool install" in result.stdout, result.stdout
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="test -w is always true for root")
+def test_unwritable_state_dir_yields_chown_remedy_not_a_run(run_install, tmp_path):
+    # run_install fabricates HOME at tmp_path/"home" with no XDG vars in env,
+    # so the installer's state-dir default resolves to this exact path.
+    state = tmp_path / "home" / ".local" / "state"
+    state.mkdir(parents=True)
+    state.chmod(0o500)
+    try:
+        result = run_install(os_name="Darwin", present=("uv", *ALL_DEPS))
+    finally:
+        state.chmod(0o755)
+    # The stubbed `id` answers "501" to any flags, so assert shape, not user.
+    assert any(
+        "sudo chown -R" in m and str(state) in m for m in result.of_kind("MANUAL")
+    ), result.stdout
+    assert not any("tool install" in c for c in result.of_kind("RUN")), result.stdout
+    assert result.returncode == 1, result.stdout
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="test -w is always true for root")
+def test_unwritable_dot_local_is_reported_once_via_ancestor_walk(run_install, tmp_path):
+    # None of the checked dirs exist; every check walks up to ~/.local, which
+    # must be named once in the remedy, not three times.
+    dot_local = tmp_path / "home" / ".local"
+    dot_local.mkdir()
+    dot_local.chmod(0o500)
+    try:
+        result = run_install(os_name="Darwin", present=("uv", *ALL_DEPS))
+    finally:
+        dot_local.chmod(0o755)
+    manual = result.of_kind("MANUAL")
+    assert len(manual) == 1, result.stdout
+    assert manual[0].count(str(dot_local)) == 1, result.stdout
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="test -w is always true for root")
+def test_relative_xdg_override_is_ignored_not_walked_to_root(run_install, tmp_path):
+    # A relative XDG path is invalid per the Base Directory spec; the default
+    # under $HOME must be checked instead of walking the bogus value to "/".
+    state = tmp_path / "home" / ".local" / "state"
+    state.mkdir(parents=True)
+    state.chmod(0o500)
+    try:
+        result = run_install(
+            os_name="Darwin",
+            present=("uv", *ALL_DEPS),
+            extra_env={"XDG_STATE_HOME": "relative-state-dir"},
+        )
+    finally:
+        state.chmod(0o755)
+    manual = result.of_kind("MANUAL")
+    assert any(str(state) in m for m in manual), result.stdout
+    assert not any("'/'" in m for m in manual), result.stdout
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="test -w is always true for root")
+def test_unresolvable_home_never_offers_root_to_chown(run_install):
+    # A HOME whose only existing ancestor is "/" is indeterminate, not
+    # root-owned damage: the preflight must stand aside — never suggest
+    # chowning "/" — and let the installer fail on its own terms.
+    result = run_install(
+        os_name="Darwin",
+        present=("uv", *ALL_DEPS),
+        extra_env={"HOME": "/nonexistent-pdf-tool-home"},
+    )
+    assert result.of_kind("MANUAL") == [], result.stdout
+    assert any("tool install" in c for c in result.of_kind("RUN")), result.stdout
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="test -w is always true for root")
+def test_remedy_quotes_paths_containing_spaces(run_install, tmp_path):
+    # The chown remedy is meant to be pasted; a spaced path must survive
+    # word splitting.
+    home = tmp_path / "John Doe"
+    state = home / ".local" / "state"
+    state.mkdir(parents=True)
+    state.chmod(0o500)
+    try:
+        result = run_install(
+            os_name="Darwin",
+            present=("uv", *ALL_DEPS),
+            extra_env={"HOME": str(home)},
+        )
+    finally:
+        state.chmod(0o755)
+    assert any(f"'{state}'" in m for m in result.of_kind("MANUAL")), result.stdout
 
 
 def test_bootstraps_uv_when_no_installer_present(run_install):

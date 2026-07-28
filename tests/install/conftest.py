@@ -59,6 +59,7 @@ def run_install(tmp_path):
         present=(),
         dry_run: bool = True,
         stub_bodies=None,
+        extra_env=None,
     ) -> Result:
         bodies = stub_bodies or {}
         _make_stub(bindir, "uname", f"echo {os_name}")
@@ -66,6 +67,7 @@ def run_install(tmp_path):
         for binary in present:
             _make_stub(bindir, binary, bodies.get(binary, "exit 0"))
         env = {"PATH": str(bindir), "HOME": str(home)}
+        env.update(extra_env or {})
         args = [REAL_SH, str(SCRIPT)]
         if dry_run:
             args.append("--dry-run")

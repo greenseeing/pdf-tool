@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-07-28
+
+### Fixed
+
+- `install.sh` (and therefore `pdf-tool update`) checks that the user-local
+  directories the installer writes to (`~/.local/state`, `~/.local/share`,
+  `~/.local/bin`, honouring `XDG_STATE_HOME`/`XDG_DATA_HOME`) are writable
+  before running `uv`/`pipx`. When one is not — typically root-owned leftovers
+  from an old `sudo pip`/`sudo pipx` — the script now prints a single
+  `sudo chown -R` remedy to run instead of letting the installer die with a
+  Python traceback.
+- A failed install step reports the command's exit code
+  (`✗ command failed (exit N): …`), not just the command.
+- README: the installer prefers `uv` and falls back to `pipx`, not the other
+  way around; the root claim now matches behaviour (the script never elevates
+  privileges, but run *as* root it installs system packages directly).
+
 ## [0.2.2] - 2026-07-24
 
 No functional changes to pdf-tool itself — this release moves where it lives.

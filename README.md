@@ -13,11 +13,12 @@ curl -fsSL https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.s
 The installer figures out the rest: it detects your OS and package manager
 (Homebrew, apt, dnf, pacman), installs the core system dependencies
 (`ghostscript`, `poppler`, `img2pdf`) only if they're missing, then installs
-`pdf-tool` itself with `uv` (preferring `pipx` if present, bootstrapping `uv`
-if neither is). It installs the newest published release (falling back to the
-newest tag, then to the `main` branch), never a pre-release, and does nothing
-if you're already up to date. It never runs as root: anything that needs `sudo`
-is printed for you to run yourself rather than executed silently.
+`pdf-tool` itself with `uv` (falling back to `pipx` when `uv` is absent,
+bootstrapping `uv` when neither is installed). It installs the newest published
+release (falling back to the newest tag, then to the `main` branch), never a
+pre-release, and does nothing if you're already up to date. It never elevates
+privileges: anything that would need `sudo` is printed for you to run yourself
+rather than executed silently.
 
 Preview exactly what it would do without changing anything:
 

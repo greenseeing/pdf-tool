@@ -29,8 +29,10 @@ plan() {
         ERROR)  echo "  ✗ $payload" ;;
         RUN)
             echo "  → $payload"
-            if ! eval "$payload"; then
-                echo "  ✗ command failed: $payload"
+            eval "$payload"
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+                echo "  ✗ command failed (exit $rc): $payload"
                 PENDING=1
             fi
             ;;
@@ -202,8 +204,57 @@ if [ -n "$REF" ] && command -v pdf-tool >/dev/null 2>&1; then
 fi
 
 # --- install the tool ------------------------------------------------------
+# Nearest existing ancestor of an absolute path (the path itself when it
+# exists) — the directory mkdir -p would need to write into.
+_nearest() {
+    n="$1"
+    while [ ! -e "$n" ]; do
+        case "$n" in
+            /*/*) n="${n%/*}" ;;
+            *)    n=/; break ;;
+        esac
+    done
+    printf '%s' "$n"
+}
+
 if [ "$SKIP_INSTALL" -eq 0 ]; then
-    if command -v uv >/dev/null 2>&1; then
+    # pipx and uv crash with a Python traceback when these user-local dirs are
+    # not writable — typically root-owned leftovers from an old `sudo pip` or
+    # `sudo pipx`. Probe the nearest existing ancestor so a dir that does not
+    # exist yet is judged by whether it could be created.
+    UNWRITABLE=""
+    case "${HOME:-}" in
+        /*)
+            # A relative XDG override is invalid per the Base Directory spec:
+            # ignore it and check the default instead of walking a relative
+            # path (which never exists) all the way to "/".
+            state="${XDG_STATE_HOME:-}"
+            case "$state" in /*) ;; *) state="$HOME/.local/state" ;; esac
+            data="${XDG_DATA_HOME:-}"
+            case "$data" in /*) ;; *) data="$HOME/.local/share" ;; esac
+
+            for d in "$state" "$data" "$HOME/.local/bin"; do
+                a="$(_nearest "$d")"
+                # "/" means the walk found nothing real to blame; it is never
+                # a legitimate chown target, so stand aside and let the
+                # installer fail on its own terms.
+                [ "$a" = / ] && continue
+                if [ ! -w "$a" ]; then
+                    # Single-quoted so the remedy survives pasting even when
+                    # a path contains spaces.
+                    case " $UNWRITABLE " in
+                        *" '$a' "*) ;;
+                        *) UNWRITABLE="$UNWRITABLE '$a'" ;;
+                    esac
+                fi
+            done
+            ;;
+    esac
+
+    if [ -n "$UNWRITABLE" ]; then
+        plan ERROR "not writable by you (root-owned by an old sudo install?):$UNWRITABLE"
+        plan MANUAL "sudo chown -R $(id -un):$UNWRITABLE"
+    elif command -v uv >/dev/null 2>&1; then
         plan RUN "uv tool install --force $TARGET"
     elif command -v pipx >/dev/null 2>&1; then
         plan RUN "pipx install --force $TARGET"
