@@ -1,9 +1,9 @@
 #!/bin/sh
 # Cut a release: bump the version, commit, tag, push. Pushing the tag is all it
-# takes — the tag pipeline (.woodpecker/release.yml) publishes the Codeberg
-# release object from the CHANGELOG, and the installer (and `pdf-tool update`)
-# resolve it via the releases API. No token is needed here; the pipeline holds
-# it.
+# takes — the tag workflow (.github/workflows/release.yml) publishes the GitHub
+# release from the CHANGELOG with install.sh attached, and the installer (and
+# `pdf-tool update`) resolve it via the /releases/latest redirect. No token is
+# needed here; the workflow holds it.
 #
 # Usage: scripts/release.sh 0.1.0
 set -eu

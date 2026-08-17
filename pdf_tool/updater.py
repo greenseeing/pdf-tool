@@ -9,18 +9,16 @@ from pdf_tool import __version__
 
 _console = Console()
 
-# The installer is fetched from the default branch and piped straight into a
-# shell — the same curl-pipe path as the install one-liner. It re-resolves the
-# newest tag via the GitHub API on every run.
-INSTALLER_URL = "https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh"
+# The installer is fetched from the latest release's assets and piped straight
+# into a shell — the same curl-pipe path as the install one-liner. Release
+# assets are used instead of raw.githubusercontent.com because GitHub
+# rate-limits unauthenticated raw fetches per IP.
+INSTALLER_URL = "https://github.com/greenseeing/pdf-tool/releases/latest/download/install.sh"
 
 
-def _http_get(url: str) -> bytes | None:
-    try:
-        with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
-            return resp.read()
-    except (urllib.error.URLError, OSError):
-        return None
+def _http_get(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
+        return resp.read()
 
 
 def _run_installer(script: bytes) -> int:
@@ -28,17 +26,18 @@ def _run_installer(script: bytes) -> int:
     return result.returncode
 
 
-def run(fetch: Callable[[str], bytes | None] = _http_get) -> int:
-    """Download the latest installer and run it.
-
-    Fails closed: if the download fails, nothing is executed.
-    """
+def run(fetch: Callable[[str], bytes] = _http_get) -> int:
+    """Download the latest installer and run it; fails closed on download failure."""
     _console.print(f"Updating pdf-tool (current v{__version__})…")
-    script = fetch(INSTALLER_URL)
-    if script is None:
+    try:
+        script = fetch(INSTALLER_URL)
+    except urllib.error.HTTPError as e:
         _console.print(
-            "[red]Could not download the installer from GitHub.[/red]"
+            f"[red]Could not download the installer: HTTP {e.code} from {INSTALLER_URL}[/red]"
         )
+        return 1
+    except (urllib.error.URLError, OSError) as e:
+        _console.print(f"[red]Could not download the installer: {e}[/red]")
         return 1
 
     returncode = _run_installer(script)

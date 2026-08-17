@@ -7,7 +7,7 @@ Interactive wizard CLI for everyday PDF manipulation — encrypt, decrypt, split
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh | sh
+curl -fsSL https://github.com/greenseeing/pdf-tool/releases/latest/download/install.sh | sh
 ```
 
 The installer figures out the rest: it detects your OS and package manager
@@ -23,7 +23,7 @@ rather than executed silently.
 Preview exactly what it would do without changing anything:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenseeing/pdf-tool/main/install.sh | sh -s -- --dry-run
+curl -fsSL https://github.com/greenseeing/pdf-tool/releases/latest/download/install.sh | sh -s -- --dry-run
 ```
 
 <details>

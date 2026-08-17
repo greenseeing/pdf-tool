@@ -3,7 +3,7 @@
 
 REPO="git+https://github.com/greenseeing/pdf-tool.git"
 OWNER_REPO="greenseeing/pdf-tool"
-API="https://api.github.com/repos/$OWNER_REPO"
+LATEST_URL="https://github.com/$OWNER_REPO/releases/latest"
 
 DRY_RUN=0
 [ "$1" = "--dry-run" ] && DRY_RUN=1
@@ -118,30 +118,14 @@ if [ -n "$MISSING" ]; then
 fi
 
 # --- resolve which version to install --------------------------------------
-# The ref to install, or empty (→ main HEAD) when nothing usable is published
-# or the API is unreachable. Pure-builtin JSON scrape so the script needs
-# nothing on PATH but a shell and curl.
-
-# First string value of key $2 in the JSON $1. Fails when the key is absent.
-_scrape() {
-    key="\"$2\""         # quoted separately: a bare $2 would match as a glob
-    case "$1" in
-        *"$key"*) ;;
-        *) return 1 ;;
-    esac
-    v="${1#*"$key"}"     # drop up to the first occurrence of the key
-    v="${v#*:}"          # drop up to the colon
-    v="${v#*\"}"         # drop up to the opening quote of the value
-    v="${v%%\"*}"        # keep up to the closing quote
-    printf '%s' "$v"
-}
+# The ref to install, or empty when the release tag cannot be resolved — which
+# is fatal below: installing an unpinned main HEAD silently is worse than
+# failing loudly.
 
 # Strict allowlist before the ref is ever interpolated into an install command
 # that plan() hands to `eval`: v?X.Y.Z, exactly three segments of digits. This
-# rejects every shell metacharacter, and it rejects a pre-release suffix — the
-# tags API has no notion of "prerelease", so an -rc tag is merely the newest tag
-# and would otherwise be served to every user as the latest version. Anything
-# else falls back to the no-ref main path rather than being re-parsed as shell.
+# rejects every shell metacharacter, and it rejects a pre-release suffix.
+# Anything else aborts rather than being re-parsed as shell.
 #
 # scripts/release.sh applies the same rule to the version it cuts; the two are
 # pinned together by tests/install/test_install_sh.py.
@@ -162,39 +146,28 @@ resolve_ref() {
     command -v curl >/dev/null 2>&1 || return 0
 
     # GitHub defines /releases/latest as the most recent non-prerelease,
-    # non-draft release, so it cannot hand back a draft or an rc. `tag_name`
-    # precedes the free-text `body` in the payload, so the first match is the
-    # real key and release notes cannot forge an earlier one.
-    if body="$(curl -fsSL "$API/releases/latest" 2>/dev/null)"; then
-        if ref="$(_scrape "$body" tag_name)" && _valid_ref "$ref"; then
-            printf '%s\n' "$ref"
-            return 0
-        fi
-    fi
-
-    # No release object published yet: fall back to the tags array. GitHub
-    # returns it newest-first in practice — and that
-    # ordering is observed, not a documented API guarantee. Correct only while
-    # every release tags a fresh HEAD, which is why this is the fallback.
-    if body="$(curl -fsSL "$API/tags" 2>/dev/null)"; then
-        if ref="$(_scrape "$body" name)" && _valid_ref "$ref"; then
-            printf '%s\n' "$ref"
-            return 0
-        fi
-    fi
-    return 0
+    # non-draft release; its redirect carries the tag. Unlike api.github.com
+    # (a shared 60/hr per-IP budget) and raw.githubusercontent.com, this
+    # endpoint is not rate-limited when unauthenticated.
+    tag_url="$(curl -fsS -o /dev/null -w '%{redirect_url}' "$LATEST_URL" 2>/dev/null)" || return 0
+    case "$tag_url" in
+        */releases/tag/*) ref="${tag_url##*/releases/tag/}" ;;
+        *) return 0 ;;
+    esac
+    _valid_ref "$ref" || return 0
+    printf '%s\n' "$ref"
 }
 
 REF="$(resolve_ref)"
-if [ -n "$REF" ]; then
-    TARGET="$REPO@$REF"
-else
-    TARGET="$REPO"
+if [ -z "$REF" ]; then
+    plan ERROR "could not resolve the latest release from $LATEST_URL — check the network and re-run"
+    exit 1
 fi
+TARGET="$REPO@$REF"
 
 # Already on the target release? Nothing to do.
 SKIP_INSTALL=0
-if [ -n "$REF" ] && command -v pdf-tool >/dev/null 2>&1; then
+if command -v pdf-tool >/dev/null 2>&1; then
     CURRENT="$(pdf-tool --version 2>/dev/null)"
     CURRENT="${CURRENT##* }"   # last field: "pdf-tool 0.1.0" -> "0.1.0"
     if [ "$CURRENT" = "${REF#v}" ]; then

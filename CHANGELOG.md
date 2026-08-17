@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] - 2026-08-18
+
+### Fixed
+
+- `pdf-tool update` reports the HTTP status code when the installer download
+  fails (e.g. `HTTP 429` from GitHub's rate limiting) instead of a generic
+  "Could not download the installer" message.
+- The installer aborts when it cannot resolve the latest release instead of
+  silently installing an unpinned `main` HEAD.
+
+### Changed
+
+- `pdf-tool update` and the README one-liner fetch `install.sh` from the
+  latest release's assets instead of `raw.githubusercontent.com`, which GitHub
+  rate-limits per IP for unauthenticated fetches; releases now ship
+  `install.sh` as an asset.
+- The installer resolves the latest version from the `/releases/latest`
+  redirect instead of the GitHub API, whose unauthenticated 60-per-hour budget
+  is shared by everything on the same IP. The tags-API fallback is gone with
+  it.
+
 ## [0.2.3] - 2026-07-28
 
 ### Fixed
@@ -114,6 +135,8 @@ No functional changes to pdf-tool itself — this release moves where it lives.
 - Tag-based release flow (push a version tag) and a `make release VERSION=X.Y.Z`
   helper.
 
+[0.2.4]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.4
+[0.2.3]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.3
 [0.2.2]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.2
 [0.2.1]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.1
 [0.2.0]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.0

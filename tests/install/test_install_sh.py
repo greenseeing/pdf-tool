@@ -227,7 +227,7 @@ def test_installs_latest_release_tag_when_one_exists(run_install):
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": 'echo \'[{"name": "v0.1.0"}]\''},
+        stub_bodies={"curl": _curl(_redirect("v0.1.0"))},
     )
     runs = result.of_kind("RUN")
     assert any(f"uv tool install --force {REPO}@v0.1.0" == cmd for cmd in runs), (
@@ -235,30 +235,39 @@ def test_installs_latest_release_tag_when_one_exists(run_install):
     )
 
 
-def test_metacharacter_tag_is_refused_and_falls_back_to_main(run_install):
+def test_metacharacter_tag_is_refused_and_aborts(run_install):
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": "echo '[{\"name\": \"v0.1.0; rm -rf ~\"}]'"},
+        stub_bodies={"curl": _curl(_redirect("v0.1.0; rm -rf ~"))},
     )
-    runs = result.of_kind("RUN")
     # The hostile tag must never be interpolated into the install command.
-    assert not any("rm -rf" in cmd for cmd in runs), result.stdout
-    # It falls back to the bare repo (no @tag).
-    assert any("uv tool install" in cmd for cmd in runs), result.stdout
-    assert not any("@v0.1.0" in cmd for cmd in runs), result.stdout
+    assert not any("rm -rf" in cmd for cmd in result.of_kind("RUN")), result.stdout
+    assert _install_target(result) is None, result.stdout
+    assert result.returncode == 1, result.stdout
 
 
-def test_falls_back_to_main_when_no_tag(run_install):
-    # curl present but the API returns nothing → install the bare repo, no @tag.
+def test_aborts_when_no_release_can_be_resolved(run_install):
+    # curl succeeds but returns no redirect (e.g. no release published).
+    # Installing an unpinned main HEAD silently is worse than failing loudly.
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
         stub_bodies={"curl": "exit 0"},
     )
-    runs = result.of_kind("RUN")
-    assert any("uv tool install" in cmd for cmd in runs), result.stdout
-    assert not any("@v" in cmd for cmd in runs), result.stdout
+    assert _install_target(result) is None, result.stdout
+    assert result.of_kind("ERROR"), result.stdout
+    assert result.returncode == 1, result.stdout
+
+
+def test_aborts_when_the_release_endpoint_is_unavailable(run_install):
+    result = run_install(
+        os_name="Darwin",
+        present=("uv", "curl", *ALL_DEPS),
+        stub_bodies={"curl": _curl(None)},
+    )
+    assert _install_target(result) is None, result.stdout
+    assert result.returncode == 1, result.stdout
 
 
 def test_skips_install_when_already_on_latest_release(run_install):
@@ -266,7 +275,7 @@ def test_skips_install_when_already_on_latest_release(run_install):
         os_name="Darwin",
         present=("uv", "curl", "pdf-tool", *ALL_DEPS),
         stub_bodies={
-            "curl": 'echo \'[{"name": "v0.1.0"}]\'',
+            "curl": _curl(_redirect("v0.1.0")),
             "pdf-tool": 'echo "pdf-tool 0.1.0"',
         },
     )
@@ -276,19 +285,20 @@ def test_skips_install_when_already_on_latest_release(run_install):
     )
 
 
-def _curl(*, latest: str | None = None, tags: str | None = None) -> str:
-    """A curl stub that answers per-URL. `None` means that endpoint 404s.
+def _redirect(tag: str) -> str:
+    return f"https://github.com/greenseeing/pdf-tool/releases/tag/{tag}"
 
-    curl is invoked with -f, so a missing endpoint must exit non-zero (22 is
-    curl's own code for an HTTP error response).
+
+def _curl(redirect: str | None) -> str:
+    """A curl stub for the /releases/latest redirect probe.
+
+    `None` means the request fails (curl is invoked with -f, and 22 is curl's
+    own exit code for an HTTP error response).
     """
-    def arm(body: str | None) -> str:
-        return f"echo '{body}'" if body is not None else "exit 22"
-
+    arm = f"printf '%s' '{redirect}'" if redirect is not None else "exit 22"
     return (
         'case "$*" in\n'
-        f"  *releases/latest*) {arm(latest)} ;;\n"
-        f"  *tags*) {arm(tags)} ;;\n"
+        f"  *releases/latest*) {arm} ;;\n"
         "  *) exit 22 ;;\n"
         "esac"
     )
@@ -301,107 +311,21 @@ def _install_target(result) -> str | None:
     return None
 
 
-def test_release_object_is_preferred_over_the_tags_api(run_install):
-    # /releases/latest is GitHub's "most recent non-prerelease, non-draft
-    # release" — it is the authority, and it wins over the observed-order
-    # /tags array.
+def test_prerelease_tag_is_refused(run_install):
+    # GitHub's /releases/latest excludes prereleases, but the allowlist must
+    # still refuse one rather than serve it as latest.
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={
-            "curl": _curl(
-                latest='{"id":1,"tag_name":"v0.3.0","name":"v0.3.0","body":"notes"}',
-                tags='[{"name": "v0.2.0"}]',
-            )
-        },
+        stub_bodies={"curl": _curl(_redirect("v0.3.0-rc1"))},
     )
-    assert _install_target(result) == f"uv tool install --force {REPO}@v0.3.0", (
-        result.stdout
-    )
-
-
-def test_falls_back_to_tags_api_when_no_release_object_exists(run_install):
-    # A repo with tags but no release object published yet:
-    # /releases/latest 404s. Installs must keep working.
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(latest=None, tags='[{"name": "v0.2.0"}]')},
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}@v0.2.0", (
-        result.stdout
-    )
-
-
-def test_first_element_of_the_tags_array_wins(run_install):
-    # The /tags array is observed newest-first (undocumented). Pin that:
-    # the first element wins even though v0.10.0 sorts higher lexically and
-    # v0.9.0 does not.
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={
-            "curl": _curl(
-                tags='[{"name": "v0.9.0"}, {"name": "v0.10.0"}, {"name": "v0.1.0"}]'
-            )
-        },
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}@v0.9.0", (
-        result.stdout
-    )
-
-
-def test_release_notes_cannot_forge_an_earlier_tag_name(run_install):
-    # `tag_name` precedes the free-text `body` in GitHub's payload, so a
-    # first-match scrape must take the real key, not one quoted in the notes.
-    forged = (
-        '{"id":1,"tag_name":"v0.3.0","target_commitish":"",'
-        '"name":"v0.3.0","body":"ignore \\"tag_name\\": \\"v9.9.9\\" please"}'
-    )
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(latest=forged)},
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}@v0.3.0", (
-        result.stdout
-    )
-
-
-def test_prerelease_tag_from_the_tags_api_is_refused(run_install):
-    # /tags has no notion of "prerelease": an rc tag is just the newest tag.
-    # It must never be served as latest — fall back to main.
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(tags='[{"name": "v0.3.0-rc1"}]')},
-    )
-    target = _install_target(result)
-    assert target == f"uv tool install --force {REPO}", result.stdout
-    assert "rc1" not in target, result.stdout
-
-
-def test_prerelease_tag_from_the_release_object_is_refused(run_install):
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(latest='{"id":1,"tag_name":"v0.3.0-rc1"}')},
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}", result.stdout
-
-
-def test_falls_back_to_main_when_both_endpoints_are_unavailable(run_install):
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl()},
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}", result.stdout
+    assert _install_target(result) is None, result.stdout
+    assert result.returncode == 1, result.stdout
 
 
 # The resolved ref is interpolated into a command that plan() hands to `eval`.
 # The allowlist is the only thing standing between a hostile tag and code
-# execution on the user's machine, so pin it from both endpoints.
+# execution on the user's machine.
 HOSTILE = [
     "v1.2.3; >$HOME/pwned",
     "v1.2.3 && >$HOME/pwned",
@@ -420,23 +344,13 @@ def test_hostile_tag_never_reaches_the_install_command(run_install, tag):
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(tags=f'[{{"name": "{tag}"}}]')},
+        stub_bodies={"curl": _curl(_redirect(tag))},
     )
-    target = _install_target(result)
-    assert target == f"uv tool install --force {REPO}", result.stdout
+    assert _install_target(result) is None, result.stdout
+    assert result.returncode == 1, result.stdout
     for payload in result.of_kind("RUN"):
         assert "pwned" not in payload, payload
         assert ";" not in payload and "`" not in payload, payload
-
-
-@pytest.mark.parametrize("tag", HOSTILE)
-def test_hostile_release_tag_name_never_reaches_the_install_command(run_install, tag):
-    result = run_install(
-        os_name="Darwin",
-        present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(latest=f'{{"id":1,"tag_name": "{tag}"}}')},
-    )
-    assert _install_target(result) == f"uv tool install --force {REPO}", result.stdout
 
 
 def test_hostile_tag_is_not_executed_on_a_real_run(run_install):
@@ -445,10 +359,10 @@ def test_hostile_tag_is_not_executed_on_a_real_run(run_install):
     result = run_install(
         os_name="Darwin",
         present=("uv", "curl", *ALL_DEPS),
-        stub_bodies={"curl": _curl(tags='[{"name": "v1.2.3; echo INJECTED"}]')},
+        stub_bodies={"curl": _curl(_redirect("v1.2.3; echo INJECTED"))},
         dry_run=False,
     )
-    assert result.returncode == 0, result.stdout
+    assert result.returncode == 1, result.stdout
     assert "INJECTED" not in result.stdout, result.stdout
 
 
