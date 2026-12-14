@@ -391,6 +391,7 @@ def test_release_refuses_every_version_the_installer_would_refuse(version, tmp_p
     # touches git or the working tree, so nothing can be mutated here.
     result = subprocess.run(
         [shutil.which("sh"), str(RELEASE_SH), version],
+        check=False,
         cwd=tmp_path,
         capture_output=True,
         text=True,

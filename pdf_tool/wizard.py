@@ -31,7 +31,6 @@ from pdf_tool.widgets.wizard_menu import (
     build_menu,
 )
 
-
 _console = Console()
 
 

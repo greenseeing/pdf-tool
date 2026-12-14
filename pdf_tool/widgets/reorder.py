@@ -1,13 +1,10 @@
 from collections.abc import Callable
-from typing import TypeVar
 
 import questionary
 from rich.console import Console
 from rich.table import Table
 
 _console = Console()
-
-_T = TypeVar("_T")
 
 
 def apply_move(items: list, from_pos: int, to_pos: int) -> None:
@@ -25,12 +22,12 @@ def _show(items: list, label: Callable[[object], str]) -> None:
     _console.print(table)
 
 
-def reorder_items(
-    items: list[_T],
+def reorder_items[T](
+    items: list[T],
     *,
-    label: Callable[[_T], str],
+    label: Callable[[T], str],
     done_label: str = "Looks good",
-) -> list[_T] | None:
+) -> list[T] | None:
     """Interactively reorder a copy of ``items``.
 
     The move-an-item interaction shared by Merge (file order) and Reorder

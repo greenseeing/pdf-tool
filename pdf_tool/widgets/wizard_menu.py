@@ -1,6 +1,6 @@
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Callable, Sequence
 
 import questionary
 from rich.align import Align
@@ -9,7 +9,6 @@ from rich.panel import Panel
 from rich.text import Text
 
 from pdf_tool.core.probe import Available, BackendAvailability, BackendName
-
 
 ACCENT = "cyan"
 

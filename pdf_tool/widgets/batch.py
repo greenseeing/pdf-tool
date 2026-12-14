@@ -1,6 +1,6 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, TypeVar
 
 import questionary
 from rich.console import Console
@@ -10,8 +10,6 @@ from pdf_tool.core.error_translator import BackendError, translate
 from pdf_tool.core.range_parser import RangeParseError
 from pdf_tool.widgets.file_input import prompt_input_directory, prompt_input_file
 from pdf_tool.widgets.progress import spinner
-
-_P = TypeVar("_P")
 
 
 def collect_directory_files(
@@ -126,14 +124,14 @@ def run_per_file(
     return outcomes
 
 
-def run_one_or_many(
+def run_one_or_many[P](
     *,
     operation: str,
     first_prompt: str,
     run_single: Callable[[], None],
-    collect_params: Callable[[], _P | None],
-    make_process: Callable[[_P], Callable[[Path], Path]],
-    confirm_message: Callable[[int, _P], str],
+    collect_params: Callable[[], P | None],
+    make_process: Callable[[P], Callable[[Path], Path]],
+    confirm_message: Callable[[int, P], str],
     extensions: set[str] | None = None,
 ) -> None:
     """Drive the one / many / directory Batch pattern for an Operation.

@@ -78,7 +78,7 @@ def run_install(tmp_path):
         args = [REAL_SH, str(SCRIPT)]
         if dry_run:
             args.append("--dry-run")
-        proc = subprocess.run(args, env=env, capture_output=True, text=True)
+        proc = subprocess.run(args, check=False, env=env, capture_output=True, text=True)
         return Result(proc.returncode, proc.stdout, proc.stderr)
 
     return _run

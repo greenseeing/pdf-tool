@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
   9.0.3 → 9.2.0, and transitive packages).
 - Updated `typer` 0.25.1 → 0.29.3 (vendors Click, adopts Pydantic parameter
   validation, and updates help metavar formatting).
+- Updated dev dependency `ruff` 0.15.20 → 0.17.7. Ruff 0.16 enlarged its
+  default rule set (59 → 413 rules); the code now passes the new defaults.
 - Pinned `hatchling>=1.33` in `pyproject.toml`, GitHub Actions
   (`actions/checkout`, `softprops/action-gh-release`) to full commit SHAs, and
   the CI `python:3.12-slim` container digest and `uv==0.13.15` (with

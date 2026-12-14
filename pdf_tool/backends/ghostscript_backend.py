@@ -45,7 +45,7 @@ class GhostscriptBackend(SubprocessBackend):
 def _run_gs_version() -> str | None:
     try:
         result = subprocess.run(
-            ["gs", "--version"], capture_output=True, text=True, timeout=10
+            ["gs", "--version"], check=False, capture_output=True, text=True, timeout=10
         )
     except (OSError, subprocess.SubprocessError):
         return None

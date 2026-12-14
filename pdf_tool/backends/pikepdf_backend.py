@@ -2,14 +2,11 @@ import functools
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, ParamSpec, TypeVar
+from typing import Literal
 
 import pikepdf
 
 from pdf_tool.core.error_translator import BackendError, PikepdfFailure
-
-_P = ParamSpec("_P")
-_R = TypeVar("_R")
 
 
 def _max_pdf_version(versions: Iterable[str]) -> str:
@@ -38,7 +35,7 @@ def _page_stamp_geometry(
     return (x1 - x0, y1 - y0), (x0, y0, x1, y1)
 
 
-def _translates(method: Callable[_P, _R]) -> Callable[_P, _R]:
+def _translates[**P, R](method: Callable[P, R]) -> Callable[P, R]:
     """Convert pikepdf and OS exceptions into a BackendError(PikepdfFailure).
 
     A single seam at the Backend boundary so every pikepdf Operation surfaces a
@@ -48,7 +45,7 @@ def _translates(method: Callable[_P, _R]) -> Callable[_P, _R]:
     """
 
     @functools.wraps(method)
-    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return method(*args, **kwargs)
         except BackendError:
@@ -212,7 +209,7 @@ def _page_streams(page: "pikepdf.Page") -> Iterable[bytes]:
     xobjects = resources.get("/XObject")
     if xobjects is None:
         return
-    for name in xobjects.keys():
+    for name in xobjects:
         form = xobjects[name]
         if form.get("/Subtype") == pikepdf.Name("/Form"):
             yield form.read_bytes()
@@ -549,7 +546,7 @@ class PikepdfBackend:
             metadata = {}
             try:
                 docinfo = pdf.docinfo
-            except Exception:
+            except Exception:  # noqa: BLE001 - a damaged Info dict must not abort inspect
                 docinfo = None
             if docinfo is not None:
                 for key in _DOCINFO_KEYS:

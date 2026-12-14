@@ -7,9 +7,9 @@ from pdf_tool.backends.img2pdf_backend import Img2pdfBackend
 from pdf_tool.backends.libreoffice_backend import ConvertOptions, LibreOfficeBackend
 from pdf_tool.backends.poppler_backend import (
     PdfToImagesOptions,
-    PdfToTextOptions,
     PdftoppmBackend,
     PdftotextBackend,
+    PdfToTextOptions,
 )
 from pdf_tool.core.output_namer import derive_output, ensure_unique
 from pdf_tool.widgets.batch import (

@@ -17,12 +17,12 @@ INSTALLER_URL = "https://github.com/greenseeing/pdf-tool/releases/latest/downloa
 
 
 def _http_get(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
+    with urllib.request.urlopen(url, timeout=30) as resp:
         return resp.read()
 
 
 def _run_installer(script: bytes) -> int:
-    result = subprocess.run(["sh", "-s"], input=script)
+    result = subprocess.run(["sh", "-s"], check=False, input=script)
     return result.returncode
 
 

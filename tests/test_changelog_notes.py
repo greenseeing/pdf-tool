@@ -40,6 +40,7 @@ def changelog(tmp_path) -> Path:
 def run(version: str, changelog: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [SH, str(SCRIPT), version, str(changelog)],
+        check=False,
         capture_output=True,
         text=True,
     )

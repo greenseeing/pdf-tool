@@ -6,7 +6,6 @@ from rich.console import Console
 from pdf_tool.backends.ghostscript_backend import CompressOptions, GhostscriptBackend
 from pdf_tool.core.humanize import humanize_bytes
 from pdf_tool.core.output_namer import derive_output, ensure_unique
-from pdf_tool.widgets.progress import spinner
 from pdf_tool.widgets.batch import (
     collect_directory_files_interactive,
     collect_input_files,
@@ -16,6 +15,7 @@ from pdf_tool.widgets.batch import (
 )
 from pdf_tool.widgets.file_input import prompt_input_file
 from pdf_tool.widgets.output_path import prompt_output_path
+from pdf_tool.widgets.progress import spinner
 
 _console = Console()
 
