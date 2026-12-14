@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.5] - 2026-12-14
 
 ### Security
 
@@ -162,6 +162,7 @@ No functional changes to pdf-tool itself — this release moves where it lives.
 - Tag-based release flow (push a version tag) and a `make release VERSION=X.Y.Z`
   helper.
 
+[0.2.5]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.5
 [0.2.4]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.4
 [0.2.3]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.3
 [0.2.2]: https://github.com/greenseeing/pdf-tool/releases/tag/v0.2.2
