@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- `pillow` 12.2.0 → 13.0.0 (56 advisories: CVE-2026-54058, CVE-2026-54059,
+  CVE-2026-54060, CVE-2026-55379, CVE-2026-55380, CVE-2026-55798,
+  CVE-2026-59197–CVE-2026-59200, CVE-2026-59203–CVE-2026-59205,
+  CVE-2026-96636–CVE-2026-96644, CVE-2026-96778, CVE-2026-112390–CVE-2026-112406,
+  CVE-2026-112891–CVE-2026-112902, CVE-2026-114501, CVE-2026-128066,
+  CVE-2026-128067, GHSA-78g4-xqwv-q3g8).
+- `lxml` 6.1.1 → 6.2.1 (GHSA-23p9-v872-36p9, GHSA-59qx-3jjv-x996,
+  GHSA-27mw-m39x-fm32).
+- `markdown-it-py` 4.2.0 → 4.3.0 (quadratic-time parsing DoS fixes).
+
+### Changed
+
+- Updated locked Python dependencies (`pikepdf` 10.7.1 → 10.18.4, `pytest`
+  9.0.3 → 9.2.0, and transitive packages).
+- Pinned `hatchling>=1.33` in `pyproject.toml`, GitHub Actions
+  (`actions/checkout`, `softprops/action-gh-release`) to full commit SHAs, and
+  the CI `python:3.12-slim` container digest and `uv==0.13.15` (with
+  `uv sync --locked --dev`).
+
 ## [0.2.4] - 2026-08-18
 
 ### Fixed

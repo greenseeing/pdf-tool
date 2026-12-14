@@ -31,7 +31,7 @@ markers = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
 
 # Single source of truth for the version: __version__ in pdf_tool/__init__.py.

@@ -37,7 +37,7 @@ In rough priority order:
 ```bash
 uv sync --dev                            # create venv, install runtime + dev deps
 uv run pdf-tool                          # launch the wizard
-uv run pdf-tool --version                # 0.0.1
+uv run pdf-tool --version                # pdf-tool 0.2.4
 uv run pdf-tool --debug                  # PDF_TOOL_DEBUG=1 also works
 ```
 
@@ -232,7 +232,7 @@ If any of these invariants is violated, something deeper is wrong than the test 
 ```bash
 uv run pytest                           # 258 pass, 2 skip without gs/libreoffice
 uv run ruff check pdf_tool tests        # clean
-uv run pdf-tool --version               # pdf-tool 0.2.0 — matches the newest tag
+uv run pdf-tool --version               # pdf-tool 0.2.4 — matches the newest tag
 uv run pdf-tool --help                  # renders cleanly: 2 flags + 2 subcommands
 uv run python -c "from pdf_tool import wizard; print('imports OK')"
 ```
